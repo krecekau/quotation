@@ -1,1093 +1,521 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fujifilm Lens Repair Quotation Generator</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Library JSZip untuk memanipulasi file .docx asli secara langsung tanpa merusak format/logo -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        /* Pengaturan Font Global */
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f3f4f6;
-        }
-
-        /* Styling Khusus Dokumen Quotation agar 100% presisi seperti Word */
-        .quotation-paper {
-            font-family: Arial, Helvetica, sans-serif;
-            width: 210mm;
-            min-height: 297mm;
-            padding: 14mm 18mm;
-            margin: 0 auto;
-            background: white;
-            color: #000000;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-            font-size: 10pt;
-            line-height: 1.3;
-            box-sizing: border-box;
-        }
-
-        .q-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 6px;
-            margin-bottom: 10px;
-        }
-
-        .q-table th, .q-table td {
-            border: 1px solid #000000;
-            padding: 3.5px 8px;
-            vertical-align: top;
-            font-size: 10pt;
-        }
-
-        .q-table th {
-            font-weight: bold;
-            text-align: center;
-            background-color: #ffffff;
-        }
-
-        /* Pengaturan Cetak (Print / Save as PDF) */
-        @media print {
-            body * {
-                visibility: hidden;
-            }
-            #print-area, #print-area * {
-                visibility: visible;
-            }
-            #print-area {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 210mm;
-                min-height: 297mm;
-                margin: 0;
-                padding: 14mm 18mm;
-                box-shadow: none;
-            }
-            @page {
-                size: A4 portrait;
-                margin: 0;
-            }
-        }
-
-        /* Responsif Preview di Layar Kecil */
-        @media screen and (max-width: 1024px) {
-            .preview-wrapper {
-                overflow-x: auto;
-                padding-bottom: 20px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FUJIFILM Optical Devices — Service Quotation Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .loader {
+      border: 2.5px solid #e5e7eb;
+      border-top: 2.5px solid #0f172a;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
 </head>
-<body class="text-gray-800">
+<body class="bg-slate-50 text-slate-800 min-h-screen">
 
-    <!-- Navbar -->
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="bg-red-600 text-white font-bold px-2.5 py-1 rounded text-sm tracking-wider">FUJIFILM</div>
-                <h1 class="font-bold text-gray-900 text-base sm:text-lg">Quotation Generator <span class="hidden sm:inline text-xs font-normal text-gray-500 ml-2">Optical Devices Division</span></h1>
-            </div>
-            <div class="flex items-center space-x-2">
-                <button onclick="openSetupModal()" class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-xs sm:text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition">
-                    <svg class="w-4 h-4 mr-1.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
-                    Setup Template & GAS
-                </button>
-                <button onclick="generateFromDocxTemplate()" class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-xs sm:text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition">
-                    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    Download .DOCX Asli
-                </button>
-                <button onclick="saveAndPrint()" class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-xs sm:text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition">
-                    <svg class="w-4 h-4 mr-1.5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                    PDF
-                </button>
-            </div>
+  <!-- TOP NAVBAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white font-bold flex items-center justify-center text-sm tracking-wider">
+          FF
         </div>
-    </header>
+        <div>
+          <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight">Optical Devices Service Quotation</h1>
+          <p class="text-xs text-slate-500">PT. Fujifilm Indonesia — Automated Generator</p>
+        </div>
+      </div>
 
-    <!-- Notifikasi Toast -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
-        <div class="bg-gray-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-3 text-sm">
-            <span id="toast-icon">✅</span>
-            <span id="toast-message">Berhasil disimpan!</span>
-        </div>
+      <div class="flex items-center gap-2">
+        <span id="connectionBadge" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> Belum Terhubung
+        </span>
+        <button onclick="openSettingsModal()" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 transition">
+          Pengaturan API
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+
+    <!-- ALERT BANNER IF NOT CONFIGURED -->
+    <div id="setupBanner" class="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="font-semibold text-amber-900 text-sm">Hubungkan Google Apps Script terlebih dahulu</h2>
+        <p class="text-xs text-amber-800 mt-0.5">Masukkan Web App URL dan APP_SECRET_TOKEN kamu untuk memuat database klien, katalog part, dan fitur Gemini AI.</p>
+      </div>
+      <button onclick="openSettingsModal()" class="shrink-0 bg-amber-900 text-white text-xs font-medium px-4 py-2 rounded-lg hover:bg-amber-800 transition">
+        Isi Kredensial
+      </button>
     </div>
 
-    <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            <!-- Kolom Kiri: Form Input & Gemini AI -->
-            <div class="lg:col-span-5 space-y-5">
-                
-                <!-- Panel Status Master Template .DOCX -->
-                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 shadow-sm">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <div class="flex items-center space-x-2">
-                            <span class="text-base">📄</span>
-                            <h2 class="font-bold text-emerald-950 text-sm">Master Template (.DOCX Asli)</h2>
-                        </div>
-                        <span id="template-status-badge" class="text-[10px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Mengecek Repo...</span>
-                    </div>
-                    <p class="text-xs text-emerald-800 mb-2.5">Aplikasi akan mengedit langsung isi file Word patokan Anda sehingga logo, font, dan tabel <b>100% identik</b>.</p>
-                    <div class="flex items-center space-x-2">
-                        <label class="flex-1 cursor-pointer inline-flex items-center justify-center px-3 py-1.5 bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-xs font-medium rounded-lg transition">
-                            <span>📂 Pilih File .DOCX Patokan</span>
-                            <input type="file" id="docx-template-upload" accept=".docx" onchange="handleTemplateUpload(event)" class="hidden">
-                        </label>
-                    </div>
-                </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-                <!-- Panel Gemini AI Assistant -->
-                <div class="bg-gradient-to-br from-indigo-50 via-white to-blue-50 border border-indigo-200 rounded-2xl p-4 shadow-sm">
-                    <div class="flex items-center justify-between mb-2">
-                        <div class="flex items-center space-x-2">
-                            <span class="text-lg">✨</span>
-                            <h2 class="font-bold text-indigo-950 text-sm">Gemini AI Service Assistant</h2>
-                        </div>
-                        <span class="text-[10px] font-semibold uppercase tracking-wider bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">AI Powered</span>
-                    </div>
-                    <p class="text-xs text-gray-600 mb-3">Tempel catatan teknisi (bahasa Indonesia/campuran) atau pesan WA klien, AI akan otomatis mengisi & merapikan format penawaran standar Fujifilm.</p>
-                    <textarea id="ai-raw-input" rows="2" class="w-full text-xs rounded-xl border-indigo-200 focus:border-indigo-500 focus:ring-indigo-500 p-2.5 bg-white/80" placeholder="Contoh: Lensa EPD-51A-F02 SN 000201 fokus berat, ring plastik putih patah. Ganti focus shaft, ganti white plastic ring, cleaning. Jasa 6.936.800..."></textarea>
-                    <div class="mt-2 flex justify-end space-x-2">
-                        <button type="button" onclick="processWithGemini()" id="btn-ai-parse" class="inline-flex items-center px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg shadow-sm transition">
-                            <span>✨ Auto-Fill & Rapikan Bahasa Inggris</span>
-                        </button>
-                    </div>
-                </div>
+      <!-- LEFT & CENTER: FORM INPUT (2 COLS) -->
+      <div class="lg:col-span-2 space-y-6">
 
-                <!-- Form Data Penerima & Referensi -->
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-4">
-                    <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                        <h2 class="font-bold text-gray-800 text-sm uppercase tracking-wider">1. Informasi Penerima & Ref</h2>
-                        <span class="text-xs text-gray-400">Header Quotation</span>
-                    </div>
+        <!-- CARD 1: CLIENT & UNIT INFO -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-semibold text-slate-900 text-base">1. Informasi Klien & Unit Lensa</h2>
+            <button type="button" onclick="loadMasterData()" class="text-xs text-slate-500 hover:text-slate-900 underline">
+              Refresh Master Data
+            </button>
+          </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Date (Tanggal)</label>
-                            <input type="date" id="input-date" onchange="handleDateOrSeqChange()" class="w-full rounded-xl border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">No. Urut (00x)</label>
-                            <div class="flex items-center space-x-2">
-                                <input type="number" id="input-seq" min="1" max="999" value="5" oninput="handleDateOrSeqChange()" class="w-20 rounded-xl border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500">
-                                <div class="flex-1 bg-gray-100 px-3 py-2 rounded-xl text-xs font-mono font-bold text-gray-700 border border-gray-200 text-center" id="preview-ref-badge">
-                                    2611RQ005
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">To (Nama Perusahaan / Klien)</label>
-                        <input type="text" id="input-to" value="PT Alfatech Mediatama" oninput="updatePreview()" class="w-full rounded-xl border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500" placeholder="Contoh: PT Alfatech Mediatama">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">Attn (Nama PIC)</label>
-                        <input type="text" id="input-attn" value="Mr. Adi / Mrs. Cathrin" oninput="updatePreview()" class="w-full rounded-xl border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500" placeholder="Contoh: Mr. Adi / Mrs. Cathrin">
-                    </div>
-                </div>
-
-                <!-- Form Detail Item, Faults, Repair & Biaya -->
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-4">
-                    <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                        <h2 class="font-bold text-gray-800 text-sm uppercase tracking-wider">2. Detail Unit & Biaya Servis</h2>
-                        <button type="button" onclick="resetToSample()" class="text-xs text-red-600 hover:underline">Reset Contoh</button>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Item & Serial Number</label>
-                        <input type="text" id="input-item" value="EPD-51A-F02 (S/N: 000201)" oninput="updatePreview()" class="w-full rounded-xl border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500" placeholder="Contoh: EPD-51A-F02 (S/N: 000201)">
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="block text-xs font-semibold text-gray-700">Faults (Kerusakan - 1 baris per poin)</label>
-                            <button type="button" onclick="refineFieldWithAI('faults')" class="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium">✨ Rapikan Teks</button>
-                        </div>
-                        <textarea id="input-faults" rows="3" oninput="updatePreview()" class="w-full rounded-xl border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500">Focus Heavy
-White Plastic Ring Broken</textarea>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="block text-xs font-semibold text-gray-700">Repair (Tindakan Perbaikan - 1 baris per poin)</label>
-                            <button type="button" onclick="refineFieldWithAI('repair')" class="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium">✨ Rapikan Teks</button>
-                        </div>
-                        <textarea id="input-repair" rows="4" oninput="updatePreview()" class="w-full rounded-xl border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500">Replace Focus Shaft part
-Replace White Plastic Ring Part
-General cleaning of the unit.
-Labour Cost</textarea>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Part Cost (Rp)</label>
-                            <input type="number" id="input-part-cost" value="0" min="0" oninput="updatePreview()" class="w-full rounded-xl border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500" placeholder="0">
-                            <p class="text-[10px] text-gray-400 mt-0.5">Isi 0 jika tidak ada penggantian part berbayar</p>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Labour Cost (Rp)</label>
-                            <input type="number" id="input-labour-cost" value="6936800" min="0" oninput="updatePreview()" class="w-full rounded-xl border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500" placeholder="6936800">
-                        </div>
-                    </div>
-
-                    <!-- Ringkasan Perhitungan Otomatis -->
-                    <div class="bg-gray-50 rounded-xl p-3 border border-gray-200 space-y-1.5 text-xs">
-                        <div class="flex justify-between text-gray-600">
-                            <span>Total Cost (Part + Labour):</span>
-                            <span class="font-semibold text-gray-900" id="calc-total">Rp. 6,936,800</span>
-                        </div>
-                        <div class="flex justify-between text-gray-600">
-                            <span>VAT (11%):</span>
-                            <span class="font-semibold text-gray-900" id="calc-vat">Rp. 763,048</span>
-                        </div>
-                        <div class="flex justify-between text-sm font-bold text-red-700 border-t border-gray-200 pt-1.5">
-                            <span>Grand Total:</span>
-                            <span id="calc-grand">Rp. 7,699,848</span>
-                        </div>
-                    </div>
-                </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Perusahaan (To) *</label>
+              <input type="text" id="toCompany" list="clientList" oninput="handleClientSelect()" placeholder="Contoh: PT Alfatech Mediatama"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <datalist id="clientList"></datalist>
             </div>
 
-            <!-- Kolom Kanan: Live Preview Dokumen (100% Sama dengan Word) -->
-            <div class="lg:col-span-7">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Live Document Preview (Ukuran A4)</span>
-                    <span class="text-xs text-gray-500">Layout 100% terkunci sesuai standar Fujifilm</span>
-                </div>
-
-                <div class="preview-wrapper rounded-2xl">
-                    <!-- KERTAS QUOTATION -->
-                    <div id="print-area" class="quotation-paper">
-                        
-                        <!-- HEADER LOGO (DARI REPO GITHUB: logo-fujifilm.png) & ALAMAT PERUSAHAAN -->
-                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
-                            <tr>
-                                <td style="width: 48%; vertical-align: top; padding-top: 2px;">
-                                    <!-- Mengambil file logo-fujifilm.png langsung dari folder repo GitHub yang sama -->
-                                    <img id="doc-logo-img" src="./logo-fujifilm.png" alt="FUJIFILM" style="width: 220px; height: auto; display: block; object-fit: contain;" onerror="this.onerror=null; this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Fujifilm_logo.svg/512px-Fujifilm_logo.svg.png';">
-                                </td>
-                                <td style="width: 52%; vertical-align: top; font-size: 9.5pt; line-height: 1.28; color: #000000; padding-left: 10px;">
-                                    <div style="font-weight: bold; font-size: 11pt; margin-bottom: 2px;">PT. FUJIFILM INDONESIA</div>
-                                    <div>88@KASABLANKA BUILDING</div>
-                                    <div>Tower A, 36th Floor</div>
-                                    <div>Jl. Casablanca Raya Kav. 88 &nbsp;Jakarta Selatan 12870, Indonesia</div>
-                                    <div>Tel: (62) 21- 2128 2182</div>
-                                    <div>Fax: (62) 21- 2128 2183</div>
-                                </td>
-                            </tr>
-                        </table>
-
-                        <!-- METADATA PENERIMA (To, Attn, Date, Ref) -->
-                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 10pt;">
-                            <tr>
-                                <td style="width: 12%; padding: 1.5px 0;">To</td>
-                                <td style="width: 3%; padding: 1.5px 0;">:</td>
-                                <td style="width: 85%; padding: 1.5px 0;" id="doc-to">PT Alfatech Mediatama</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 1.5px 0;">Attn</td>
-                                <td style="padding: 1.5px 0;">:</td>
-                                <td style="padding: 1.5px 0;" id="doc-attn">Mr. Adi / Mrs. Cathrin</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 1.5px 0;">Date</td>
-                                <td style="padding: 1.5px 0;">:</td>
-                                <td style="padding: 1.5px 0;" id="doc-date">27 November 2026</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 1.5px 0;">Ref</td>
-                                <td style="padding: 1.5px 0;">:</td>
-                                <td style="padding: 1.5px 0;" id="doc-ref">2611RQ005</td>
-                            </tr>
-                        </table>
-
-                        <!-- JUDUL & KALIMAT PEMBUKA (Persis Word: Bold tanpa underline) -->
-                        <div style="font-weight: bold; font-size: 10.5pt; margin-bottom: 6px;">
-                            Fujifilm Lens Repair Quotation
-                        </div>
-                        <div style="margin-bottom: 6px; font-size: 10pt;">
-                            With reference to the faulty unit, we are pleased to quote to you at our best for the following.
-                        </div>
-
-                        <!-- TABEL UTAMA QUOTATION -->
-                        <table class="q-table">
-                            <thead>
-                                <tr>
-                                    <th style="width: 22%;">Item</th>
-                                    <th style="width: 78%;">Description</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <!-- Baris 1: Nomor & Nama Item -->
-                                <tr>
-                                    <td style="text-align: center;">1.</td>
-                                    <td id="doc-item" style="font-weight: normal;">EPD-51A-F02 (S/N: 000201)</td>
-                                </tr>
-                                <!-- Baris 2: Faults -->
-                                <tr>
-                                    <td>Faults</td>
-                                    <td id="doc-faults">
-                                        Focus Heavy<br>
-                                        White Plastic Ring Broken
-                                    </td>
-                                </tr>
-                                <!-- Baris 3: Repair -->
-                                <tr>
-                                    <td>Repair</td>
-                                    <td id="doc-repair">
-                                        Replace Focus Shaft part<br>
-                                        Replace White Plastic Ring Part<br>
-                                        General cleaning of the unit.<br>
-                                        Labour Cost
-                                    </td>
-                                </tr>
-                                <!-- Baris 4: Part Cost -->
-                                <tr>
-                                    <td>Part Cost</td>
-                                    <td id="doc-part-cost" style="min-height: 20px; height: 20px;"></td>
-                                </tr>
-                                <!-- Baris 5: Labour Cost -->
-                                <tr>
-                                    <td>Labour Cost</td>
-                                    <td id="doc-labour-cost">
-                                        <table style="width: 100%; border-collapse: collapse; border: none;">
-                                            <tr>
-                                                <td style="border: none; padding: 0; width: 34%;">Labour Cost</td>
-                                                <td style="border: none; padding: 0; width: 4%;">=</td>
-                                                <td style="border: none; padding: 0; width: 7%;">Rp.</td>
-                                                <td style="border: none; padding: 0; width: 20%; text-align: right;" id="doc-labour-val">6,936,800</td>
-                                                <td style="border: none; padding: 0; width: 35%;"></td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                                <!-- Baris 6: Total Cost -->
-                                <tr>
-                                    <td style="font-weight: bold;">Total Cost</td>
-                                    <td style="font-weight: bold;">
-                                        <table style="width: 100%; border-collapse: collapse; border: none;">
-                                            <tr>
-                                                <td style="border: none; padding: 0; width: 7%;">Rp.</td>
-                                                <td style="border: none; padding: 0; width: 18%; text-align: right;" id="doc-total-val">6,936,800</td>
-                                                <td style="border: none; padding: 0; width: 75%;"></td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                                <!-- Baris 7: VAT (11%) -->
-                                <tr>
-                                    <td style="font-weight: bold;">VAT (11%)</td>
-                                    <td style="font-weight: bold;">
-                                        <table style="width: 100%; border-collapse: collapse; border: none;">
-                                            <tr>
-                                                <td style="border: none; padding: 0; width: 7%;">Rp.</td>
-                                                <td style="border: none; padding: 0; width: 18%; text-align: right;" id="doc-vat-val">763,048</td>
-                                                <td style="border: none; padding: 0; width: 75%;"></td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                                <!-- Baris 8: Grand Total -->
-                                <tr>
-                                    <td style="font-weight: bold;">Grand Total</td>
-                                    <td style="font-weight: bold;">
-                                        <table style="width: 100%; border-collapse: collapse; border: none;">
-                                            <tr>
-                                                <td style="border: none; padding: 0; width: 7%;">Rp.</td>
-                                                <td style="border: none; padding: 0; width: 18%; text-align: right;" id="doc-grand-val">7,699,848</td>
-                                                <td style="border: none; padding: 0; width: 75%;"></td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-
-                        <!-- SYARAT & KETENTUAN (Payment, Repair Period, Validity) -->
-                        <table style="width: 100%; border-collapse: collapse; margin-top: 8px; margin-bottom: 12px; font-size: 10pt;">
-                            <tr>
-                                <td style="width: 18%; vertical-align: top; padding: 1.5px 0;">Payment</td>
-                                <td style="width: 3%; vertical-align: top; padding: 1.5px 0;">:</td>
-                                <td style="width: 79%; vertical-align: top; padding: 1.5px 0;">
-                                    TOP maximum 30 days upon item received. Please transfer to BCA Bank,<br>
-                                    PT Fujifilm Indonesia : 206-3083399
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="vertical-align: top; padding: 1.5px 0;">Repair Period</td>
-                                <td style="vertical-align: top; padding: 1.5px 0;">:</td>
-                                <td style="vertical-align: top; padding: 1.5px 0;">6-7 weeks upon received of confirmed order</td>
-                            </tr>
-                            <tr>
-                                <td style="vertical-align: top; padding: 1.5px 0;">Validity</td>
-                                <td style="vertical-align: top; padding: 1.5px 0;">:</td>
-                                <td style="vertical-align: top; padding: 1.5px 0;">30 days from date of this quotation</td>
-                            </tr>
-                        </table>
-
-                        <!-- PENUTUP -->
-                        <div style="margin-bottom: 14px; font-size: 10pt;">
-                            We trust that the quotation meets with your approval and looking forward to hear from you.
-                        </div>
-
-                        <!-- TANDA TANGAN (2 KOLOM PRESISI SESUAI WORD ASLI) -->
-                        <table style="width: 100%; border-collapse: collapse; font-size: 10pt;">
-                            <tr>
-                                <td style="width: 54%; vertical-align: top;">
-                                    <div>Thanks &amp; Best regards</div>
-                                    <div style="height: 58px;"></div>
-                                    <div>Kevin Seagal</div>
-                                    <div>Optical Devices Division</div>
-                                    <div>PT Fujifilm Indonesia</div>
-                                    <div>Email: kevin.seagal@fujifilm.com</div>
-                                </td>
-                                <td style="width: 46%; vertical-align: top;">
-                                    <div>Acknowledge,</div>
-                                    <div style="height: 58px;"></div>
-                                    <div>Wawan Setiawan</div>
-                                    <div>Senior Sales Manager EI &amp; OD Division</div>
-                                    <div>PT Fujifilm Indonesia</div>
-                                    <div>Email : wawan.setiawan@fujifilm.com</div>
-                                </td>
-                            </tr>
-                        </table>
-
-                    </div>
-                </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Nama PIC (Attn) *</label>
+              <input type="text" id="attnPic" placeholder="Contoh: Mr. Adi / Mrs. Cathrin"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
             </div>
 
-        </div>
-    </main>
-
-    <!-- Modal Setup Google Apps Script & GitHub -->
-    <div id="setup-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between border-b pb-3">
-                <h3 class="font-bold text-lg text-gray-900">Integrasi Master Template .DOCX, GAS & GitHub</h3>
-                <button onclick="closeSetupModal()" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Model Unit / Lensa *</label>
+              <input type="text" id="unitModel" placeholder="Contoh: EPD-51A-F02"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
             </div>
 
-            <div class="space-y-3 text-xs text-gray-700">
-                <div>
-                    <label class="block font-bold text-gray-800 mb-1">ID File Master Template di Google Drive (Untuk Google Apps Script):</label>
-                    <input type="text" id="drive-template-id-input" placeholder="Contoh: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs font-mono">
-                    <p class="text-[11px] text-gray-500 mt-1">Opsional: Jika diisi, Google Apps Script akan otomatis menduplikasi file Word asli tersebut di Google Drive Anda.</p>
-                </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Serial Number (S/N) *</label>
+              <input type="text" id="unitSn" placeholder="Contoh: 000201"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+          </div>
+        </section>
 
-                <div>
-                    <label class="block font-bold text-gray-800 mb-1">Gemini API Key:</label>
-                    <input type="password" id="gemini-api-key-input" placeholder="Masukkan Gemini API Key..." class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs font-mono">
-                </div>
+        <!-- CARD 2: GEMINI AI TECHNICAL NOTES -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="font-semibold text-slate-900 text-base">2. Detail Kerusakan & Perbaikan</h2>
+              <p class="text-xs text-slate-500">Tulis catatan kasar teknisi, lalu biarkan Gemini AI menyusun format bahasa Inggris resminya.</p>
+            </div>
+            <button type="button" id="aiFormatBtn" onclick="formatWithGemini()"
+              class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition shadow-sm">
+              <span>Rapikan dengan Gemini AI</span>
+            </button>
+          </div>
 
-                <div>
-                    <label class="block font-bold text-gray-800 mb-1">URL Web App Google Apps Script:</label>
-                    <input type="text" id="gas-webhook-url" placeholder="https://script.google.com/macros/s/AKfycbx.../exec" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-xs">
-                </div>
+          <div class="mb-4">
+            <textarea id="rawNotes" rows="2" placeholder="Contoh catatan kasar: fokus berat, ring plastik putih pecah. Ganti focus shaft sama ring putih, general cleaning."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
+          </div>
 
-                <div class="bg-blue-50 p-3 rounded-xl border border-blue-200 text-blue-900 space-y-1">
-                    <p class="font-bold">Cara Kerja Edit File Patokan (.DOCX) di GitHub:</p>
-                    <ol class="list-decimal ml-4 space-y-1">
-                        <li>Rename file Word asli Anda (<code>Surat Penawaran Service Lens PT Alfatech_2611RQ005.docx</code>) menjadi <b><code>template-quotation.docx</code></b>.</li>
-                        <li>Upload <code>index.html</code> dan <code>template-quotation.docx</code> ke folder utama Repository GitHub Anda.</li>
-                        <li>Saat aplikasi dibuka, file <code>template-quotation.docx</code> otomatis dimuat. Anda tinggal isi form lalu klik <b>Download .DOCX Asli</b>—hasilnya 100% mempertahankan seluruh desain, logo, dan format Word asli Anda!</li>
-                    </ol>
-                </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Faults (1 poin per baris) *</label>
+              <textarea id="faultsInput" rows="4" placeholder="Focus Heavy&#10;White Plastic Ring Broken"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
             </div>
 
-            <div class="flex justify-end space-x-2 pt-2 border-t">
-                <button onclick="saveGasSettings()" class="px-4 py-2 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-gray-800">Simpan Pengaturan</button>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Repair Action (1 poin per baris) *</label>
+              <textarea id="repairsInput" rows="4" placeholder="Replace Focus Shaft part&#10;Replace White Plastic Ring Part&#10;General cleaning of the unit."
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
             </div>
-        </div>
+          </div>
+        </section>
+
+        <!-- CARD 3: COSTING & COMMERCIAL TERMS -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="font-semibold text-slate-900 text-base mb-4">3. Rincian Biaya & Ketentuan Servis</h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Nama Part (Opsional jika tanpa part)</label>
+              <input type="text" id="partName" list="partList" oninput="handlePartSelect()" placeholder="Contoh: Focus Shaft Part"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <datalist id="partList"></datalist>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Part Cost (Rp)</label>
+              <input type="number" id="partCost" value="0" min="0" oninput="recalculateTotals()"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Labour Cost (Rp) *</label>
+              <input type="number" id="labourCost" value="0" min="0" oninput="recalculateTotals()"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Repair Period</label>
+              <input type="text" id="repairPeriod" value="6-7 weeks upon receipt of confirmed order"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Validity</label>
+            <input type="text" id="validity" value="30 days from date of this quotation"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT SIDEBAR: LIVE CALCULATION & GENERATE -->
+      <div class="space-y-6">
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm sticky top-24">
+          <h2 class="font-semibold text-slate-900 text-base mb-4">Ringkasan Biaya</h2>
+
+          <div class="space-y-3 text-sm border-b border-slate-200 pb-4">
+            <div class="flex justify-between text-slate-600">
+              <span>Part Cost</span>
+              <span id="summaryPartCost" class="font-medium text-slate-900">Rp. 0</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Labour Cost</span>
+              <span id="summaryLabourCost" class="font-medium text-slate-900">Rp. 0</span>
+            </div>
+            <div class="flex justify-between text-slate-700 pt-2 border-t border-dashed border-slate-200">
+              <span class="font-medium">Total Cost</span>
+              <span id="summaryTotalCost" class="font-semibold text-slate-900">Rp. 0</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>VAT (<span id="vatRateLabel">11</span>%)</span>
+              <span id="summaryVatAmount" class="font-medium text-slate-900">Rp. 0</span>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-baseline pt-4 mb-6">
+            <span class="text-sm font-semibold text-slate-900">Grand Total</span>
+            <span id="summaryGrandTotal" class="text-xl font-bold text-slate-900">Rp. 0</span>
+          </div>
+
+          <button type="button" id="generateBtn" onclick="generateQuotation()"
+            class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-sm">
+            <span>Generate Quotation PDF</span>
+          </button>
+
+          <p class="text-[11px] text-slate-400 text-center mt-3">
+            Nomor surat (<code class="text-slate-600">YYMMRQxxx</code>) dibuat otomatis & dihitung ulang di server.
+          </p>
+
+          <!-- RESULT CARD AFTER SUCCESS -->
+          <div id="resultBox" class="hidden mt-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="flex items-center gap-2 text-emerald-800 font-semibold text-sm mb-1">
+              <span>Quotation Berhasil Dibuat!</span>
+            </div>
+            <p class="text-xs text-emerald-700 mb-3">
+              Nomor Ref: <strong id="resRefNo">-</strong><br />
+              File: <span id="resFileName">-</span>
+            </p>
+            <a id="resPdfLink" href="#" target="_blank"
+              class="block w-full text-center bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold py-2.5 px-3 rounded-lg transition">
+              Buka / Unduh PDF di Drive
+            </a>
+          </div>
+        </section>
+      </div>
+
     </div>
+  </main>
 
-    <script>
-        // Konfigurasi API Gemini & Google Apps Script Default
-        const DEFAULT_GEMINI_KEY = "AQ.Ab8RN6Iv-Cd8ifZUik_ZntO-7-R0KptXW_rtKdmjntgjxZj2TA"; 
-        const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbyY-3daWuPHBdgiTntSJRmMKqYh7aNyDfDHoA5qrrtA2t8H7g7WNcTaP0HH8zvjei4/exec";
-        const GEMINI_MODEL = "gemini-2.5-flash";
-        let masterDocxArrayBuffer = null;
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="font-bold text-slate-900 text-lg">Pengaturan Koneksi Backend</h3>
+      <p class="text-xs text-slate-500 mt-1 mb-4">
+        Data ini hanya disimpan di browser lokal kamu (<code>localStorage</code>) agar aman saat di-host di GitHub Pages.
+      </p>
 
-        function getGeminiApiKey() {
-            return localStorage.getItem('fujifilm_gemini_key') || DEFAULT_GEMINI_KEY;
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Google Apps Script Web App URL *</label>
+          <input type="url" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">APP_SECRET_TOKEN *</label>
+          <input type="password" id="cfgToken" placeholder="Masukkan token dari Script Properties"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">
+          Batal
+        </button>
+        <button type="button" onclick="saveSettings()" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg">
+          Simpan & Hubungkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let masterClients = [];
+    let masterParts = [];
+    let vatPercent = 11;
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedUrl = localStorage.getItem('ff_gas_url') || '';
+      const savedToken = localStorage.getItem('ff_app_token') || '';
+      document.getElementById('cfgGasUrl').value = savedUrl;
+      document.getElementById('cfgToken').value = savedToken;
+
+      if (savedUrl && savedToken) {
+        loadMasterData();
+      }
+      recalculateTotals();
+    });
+
+    function openSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      const url = document.getElementById('cfgGasUrl').value.trim();
+      const token = document.getElementById('cfgToken').value.trim();
+      if (!url || !token) {
+        alert('Harap isi Web App URL dan APP_SECRET_TOKEN.');
+        return;
+      }
+      localStorage.setItem('ff_gas_url', url);
+      localStorage.setItem('ff_app_token', token);
+      closeSettingsModal();
+      loadMasterData();
+    }
+
+    function getCredentials() {
+      return {
+        url: localStorage.getItem('ff_gas_url') || '',
+        token: localStorage.getItem('ff_app_token') || ''
+      };
+    }
+
+    async function loadMasterData() {
+      const { url, token } = getCredentials();
+      if (!url || !token) return;
+
+      const badge = document.getElementById('connectionBadge');
+      badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200';
+      badge.innerHTML = '<span class="loader" style="width:12px;height:12px;"></span> Menghubungkan...';
+
+      try {
+        const res = await fetch(`${url}?action=init&token=${encodeURIComponent(token)}`);
+        const json = await res.json();
+
+        if (json.status !== 'success') {
+          throw new Error(json.message || 'Gagal autentikasi');
         }
 
-        function getGasUrl() {
-            return localStorage.getItem('fujifilm_gas_url') || DEFAULT_GAS_URL;
+        masterClients = json.clients || [];
+        masterParts = json.parts || [];
+        if (json.config && json.config.VAT_PERCENT) {
+          vatPercent = Number(json.config.VAT_PERCENT) || 11;
+          document.getElementById('vatRateLabel').textContent = vatPercent;
+        }
+        if (json.config && json.config.DEFAULT_VALIDITY) {
+          document.getElementById('validity').value = json.config.DEFAULT_VALIDITY;
         }
 
-        const monthsEn = [
-            "January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"
-        ];
+        // Populate datalists
+        const clientList = document.getElementById('clientList');
+        clientList.innerHTML = masterClients.map(c => `<option value="${escapeHtml(c.Company_Name)}">`).join('');
 
-        // Inisialisasi saat halaman dimuat
-        window.addEventListener('DOMContentLoaded', () => {
-            // Set tanggal hari ini secara default
-            const today = new Date();
-            const yyyy = today.getFullYear();
-            const mm = String(today.getMonth() + 1).padStart(2, '0');
-            const dd = String(today.getDate()).padStart(2, '0');
-            document.getElementById('input-date').value = `${yyyy}-${mm}-${dd}`;
+        const partList = document.getElementById('partList');
+        partList.innerHTML = masterParts.map(p => `<option value="${escapeHtml(p.Part_Name)}">`).join('');
 
-            // Muat nomor urut tersimpan
-            const savedSeq = localStorage.getItem('fujifilm_last_seq');
-            if (savedSeq) {
-                document.getElementById('input-seq').value = savedSeq;
-            }
+        document.getElementById('setupBanner').classList.add('hidden');
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Terhubung ke Sheets';
+        recalculateTotals();
+      } catch (err) {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> Koneksi Gagal';
+        alert('Gagal terhubung ke Google Apps Script: ' + err.message);
+      }
+    }
 
-            // Muat URL GAS jika tersimpan atau gunakan URL default
-            const activeGasUrl = getGasUrl();
-            if (activeGasUrl) {
-                document.getElementById('gas-webhook-url').value = activeGasUrl;
-                fetchNextSeqFromGAS(activeGasUrl);
-            }
+    function handleClientSelect() {
+      const val = document.getElementById('toCompany').value.trim().toLowerCase();
+      const match = masterClients.find(c => String(c.Company_Name).trim().toLowerCase() === val);
+      if (match && match.Default_PIC) {
+        document.getElementById('attnPic').value = match.Default_PIC;
+      }
+    }
 
-            // Muat Gemini API Key & Drive Template ID ke modal
-            document.getElementById('gemini-api-key-input').value = getGeminiApiKey();
-            document.getElementById('drive-template-id-input').value = localStorage.getItem('fujifilm_drive_tpl_id') || "";
+    function handlePartSelect() {
+      const val = document.getElementById('partName').value.trim().toLowerCase();
+      const match = masterParts.find(p => String(p.Part_Name).trim().toLowerCase() === val);
+      if (match && match.Unit_Price !== undefined) {
+        if (String(match.Category).toUpperCase() === 'LABOUR') {
+          document.getElementById('labourCost').value = Number(match.Unit_Price) || 0;
+        } else {
+          document.getElementById('partCost').value = Number(match.Unit_Price) || 0;
+        }
+        recalculateTotals();
+      }
+    }
 
-            // Coba muat otomatis file template-quotation.docx dari repo GitHub
-            loadRepoDocxTemplate();
+    function formatRp(num) {
+      return 'Rp. ' + Math.round(num).toLocaleString('en-US');
+    }
 
-            handleDateOrSeqChange();
-            updatePreview();
+    function recalculateTotals() {
+      const partCost = Number(document.getElementById('partCost').value) || 0;
+      const labourCost = Number(document.getElementById('labourCost').value) || 0;
+      const totalCost = partCost + labourCost;
+      const vatAmount = Math.round(totalCost * (vatPercent / 100));
+      const grandTotal = totalCost + vatAmount;
+
+      document.getElementById('summaryPartCost').textContent = formatRp(partCost);
+      document.getElementById('summaryLabourCost').textContent = formatRp(labourCost);
+      document.getElementById('summaryTotalCost').textContent = formatRp(totalCost);
+      document.getElementById('summaryVatAmount').textContent = formatRp(vatAmount);
+      document.getElementById('summaryGrandTotal').textContent = formatRp(grandTotal);
+    }
+
+    async function formatWithGemini() {
+      const { url, token } = getCredentials();
+      if (!url || !token) {
+        openSettingsModal();
+        return;
+      }
+
+      const rawNotes = document.getElementById('rawNotes').value.trim();
+      const unitModel = document.getElementById('unitModel').value.trim();
+      if (!rawNotes) {
+        alert('Tulis dulu catatan kasar kerusakan/perbaikan di kotak atas.');
+        return;
+      }
+
+      const btn = document.getElementById('aiFormatBtn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span><span>Memproses AI...</span>';
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify({
+            token: token,
+            action: 'ai_format',
+            rawNotes: rawNotes,
+            unitModel: unitModel
+          })
         });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
 
-        // Muat file template-quotation.docx dari folder repository yang sama
-        async function loadRepoDocxTemplate() {
-            const badge = document.getElementById('template-status-badge');
-            try {
-                const res = await fetch('./template-quotation.docx');
-                if (res.ok) {
-                    masterDocxArrayBuffer = await res.arrayBuffer();
-                    badge.textContent = "Siap (Repo GitHub)";
-                    badge.className = "text-[10px] font-semibold bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full";
-                } else {
-                    throw new Error("Belum ada di repo");
-                }
-            } catch (e) {
-                badge.textContent = "Pilih File .DOCX";
-                badge.className = "text-[10px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full";
-            }
+        const aiData = json.data;
+        if (aiData.faults && aiData.faults.length) {
+          document.getElementById('faultsInput').value = aiData.faults.join('\n');
         }
-
-        // Handler saat user memilih file .docx patokan secara manual dari komputer
-        function handleTemplateUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                masterDocxArrayBuffer = e.target.result;
-                const badge = document.getElementById('template-status-badge');
-                badge.textContent = `Aktif: ${file.name.slice(0, 18)}...`;
-                badge.className = "text-[10px] font-semibold bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full";
-                showToast("File master .DOCX berhasil dimuat!", "✅");
-            };
-            reader.readAsArrayBuffer(file);
+        if (aiData.repairs && aiData.repairs.length) {
+          document.getElementById('repairsInput').value = aiData.repairs.join('\n');
         }
-
-        // Escape karakter khusus XML
-        function escapeXml(unsafe) {
-            return String(unsafe)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&apos;");
+        if (aiData.suggestedPartName && !document.getElementById('partName').value.trim()) {
+          document.getElementById('partName').value = aiData.suggestedPartName;
         }
-
-        // Mengganti seluruh teks di dalam satu sel tabel (<w:tc>) pada XML Word tanpa merusak styling paragraf pertama
-        function replaceTableCellText(xml, cellAnchorText, newLinesArray) {
-            const anchorIdx = xml.indexOf(cellAnchorText);
-            if (anchorIdx === -1) return xml;
-
-            // Cari akhir sel label (<w:tc> pertama) lalu ambil sel berikutnya (<w:tc> kedua = kolom Description)
-            const firstTcEnd = xml.indexOf('</w:tc>', anchorIdx);
-            if (firstTcEnd === -1) return xml;
-
-            const secondTcStart = xml.indexOf('<w:tc', firstTcEnd);
-            const secondTcEnd = xml.indexOf('</w:tc>', secondTcStart);
-            if (secondTcStart === -1 || secondTcEnd === -1) return xml;
-
-            const targetTc = xml.substring(secondTcStart, secondTcEnd + 7);
-            const tcPrMatch = targetTc.match(/<w:tcPr>[\s\S]*?<\/w:tcPr>/);
-            const tcPr = tcPrMatch ? tcPrMatch[0] : '';
-
-            // Ambil style paragraf & run pertama dari sel asli agar font & ukuran tetap 100% asli
-            const pPrMatch = targetTc.match(/<w:pPr>[\s\S]*?<\/w:pPr>/);
-            const pPr = pPrMatch ? pPrMatch[0] : '';
-            const rPrMatch = targetTc.match(/<w:rPr>[\s\S]*?<\/w:rPr>/);
-            const rPr = rPrMatch ? rPrMatch[0] : '';
-
-            const paragraphsXml = newLinesArray.map(line => {
-                const safeLine = escapeXml(line);
-                return `<w:p>${pPr}<w:r>${rPr}<w:t xml:space="preserve">${safeLine}</w:t></w:r></w:p>`;
-            }).join('');
-
-            const newTc = `<w:tc>${tcPr}${paragraphsXml || `<w:p>${pPr}</w:p>`}</w:tc>`;
-            return xml.substring(0, secondTcStart) + newTc + xml.substring(secondTcEnd + 7);
-        }
-
-        // Mengganti nilai setelah titik dua pada paragraf header (To, Attn, Date, Ref)
-        function replaceHeaderLine(xml, labelName, newValue) {
-            // Pola umum di dokumen Word: label (To/Attn/Date/Ref) diikuti tab/titik dua dan isi asli
-            const regex = new RegExp(`(<w:t[^>]*>\\s*${labelName}\\s*<\\/w:t>[\\s\\S]*?:\\s*)([^<]+)(<\\/w:t>)`, 'i');
-            if (regex.test(xml)) {
-                return xml.replace(regex, `$1${escapeXml(newValue)}$3`);
-            }
-            return xml;
-        }
-
-        // Fungsi Utama: Edit Master File .DOCX dan langsung download hasilnya!
-        async function generateFromDocxTemplate() {
-            if (!masterDocxArrayBuffer) {
-                showToast("Pilih dulu file .DOCX patokan Anda di panel kiri atas!", "⚠️");
-                document.getElementById('docx-template-upload').click();
-                return;
-            }
-
-            try {
-                const zip = await JSZip.loadAsync(masterDocxArrayBuffer);
-                let docXml = await zip.file("word/document.xml").async("string");
-
-                const refNo = document.getElementById('doc-ref').textContent;
-                const docDate = document.getElementById('doc-date').textContent;
-                const toVal = document.getElementById('input-to').value;
-                const attnVal = document.getElementById('input-attn').value;
-                const itemVal = document.getElementById('input-item').value;
-                const faultsLines = document.getElementById('input-faults').value.split('\n').filter(l => l.trim() !== '');
-                const repairLines = document.getElementById('input-repair').value.split('\n').filter(l => l.trim() !== '');
-
-                const partCost = parseFloat(document.getElementById('input-part-cost').value) || 0;
-                const labourCost = parseFloat(document.getElementById('input-labour-cost').value) || 0;
-                const totalCost = partCost + labourCost;
-                const vat = Math.round(totalCost * 0.11);
-                const grandTotal = totalCost + vat;
-
-                // 1. Ganti nilai contoh dari dokumen patokan langsung dengan data baru (menjaga 100% XML tags & formatting)
-                docXml = docXml
-                    .replace(/PT Alfatech Mediatama/g, escapeXml(toVal))
-                    .replace(/Mr\. Adi \/ Mrs\. Cathrin/g, escapeXml(attnVal))
-                    .replace(/27 November 2026/g, escapeXml(docDate))
-                    .replace(/2511RQ005/g, escapeXml(refNo))
-                    .replace(/2611RQ005/g, escapeXml(refNo))
-                    .replace(/EPD-51A-F02 \(S\/N: 000201\)/g, escapeXml(itemVal));
-
-                // Fallback jika header menggunakan struktur label terpisah
-                docXml = replaceHeaderLine(docXml, 'To', toVal);
-                docXml = replaceHeaderLine(docXml, 'Attn', attnVal);
-                docXml = replaceHeaderLine(docXml, 'Date', docDate);
-                docXml = replaceHeaderLine(docXml, 'Ref', refNo);
-
-                // 2. Update sel tabel Faults, Repair, dan Biaya
-                docXml = replaceTableCellText(docXml, '>1.<', [itemVal]);
-                docXml = replaceTableCellText(docXml, '>Faults<', faultsLines);
-                docXml = replaceTableCellText(docXml, '>Repair<', repairLines);
-
-                const partLines = partCost > 0 ? [`Part Cost\t\t\t\t= Rp.    ${formatNumber(partCost)}`] : [];
-                docXml = replaceTableCellText(docXml, '>Part Cost<', partLines);
-
-                const labourLines = [`Labour Cost\t\t\t\t= Rp.    ${formatNumber(labourCost)}`];
-                docXml = replaceTableCellText(docXml, '>Labour Cost<', labourLines);
-
-                docXml = replaceTableCellText(docXml, '>Total Cost<', [`Rp.  ${formatNumber(totalCost)}`]);
-                docXml = replaceTableCellText(docXml, '>VAT (11%)<', [`Rp.     ${formatNumber(vat)}`]);
-                docXml = replaceTableCellText(docXml, '>Grand Total<', [`Rp.   ${formatNumber(grandTotal)}`]);
-
-                // Simpan kembali XML yang sudah diedit ke dalam file .docx
-                zip.file("word/document.xml", docXml);
-                const updatedBlob = await zip.generateAsync({
-                    type: "blob",
-                    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                });
-
-                // Download otomatis file .docx hasil editan
-                const cleanClient = (toVal || "Client").replace(/[^a-zA-Z0-9 ]/g, "").trim();
-                const fileName = `Surat Penawaran Service Lens ${cleanClient}_${refNo}.docx`;
-                const downloadUrl = URL.createObjectURL(updatedBlob);
-                const a = document.createElement('a');
-                a.href = downloadUrl;
-                a.download = fileName;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(downloadUrl);
-
-                // Kirim log ke Google Sheets & naikkan nomor urut
-                await logToGoogleSheets(refNo, docDate, toVal, attnVal, itemVal, partCost, labourCost, totalCost, vat, grandTotal);
-                incrementSequenceNumber();
-
-                showToast(`Berhasil mengedit template & mengunduh ${fileName}!`, "✅");
-            } catch (err) {
-                console.error("DOCX Edit Error:", err);
-                showToast("Gagal memproses file .DOCX: " + err.message, "❌");
-            }
-        }
-
-        async function logToGoogleSheets(refNo, docDate, toVal, attnVal, itemVal, partCost, labourCost, totalCost, vat, grandTotal) {
-            const gasUrl = getGasUrl();
-            if (!gasUrl) return;
-            const payload = {
-                driveTemplateId: localStorage.getItem('fujifilm_drive_tpl_id') || "",
-                ref: refNo,
-                date: docDate,
-                to: toVal,
-                attn: attnVal,
-                item: itemVal,
-                faults: document.getElementById('input-faults').value,
-                repair: document.getElementById('input-repair').value,
-                partCost: partCost,
-                labourCost: labourCost,
-                totalCost: totalCost,
-                vat: vat,
-                grandTotal: grandTotal
-            };
-            try {
-                await fetch(gasUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-            } catch (err) {
-                console.error("GAS Error:", err);
-            }
-        }
-
-        function incrementSequenceNumber() {
-            const currentSeq = parseInt(document.getElementById('input-seq').value) || 1;
-            const nextSeq = currentSeq + 1;
-            localStorage.setItem('fujifilm_last_seq', nextSeq);
-            document.getElementById('input-seq').value = nextSeq;
-            handleDateOrSeqChange();
-        }
-
-        // Format angka dengan pemisah ribuan koma (seperti 6,936,800)
-        function formatNumber(num) {
-            return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-        }
-
-        // Mengatur format tanggal (27 November 2026) dan Nomor Ref (YYMMRQ00x)
-        function handleDateOrSeqChange() {
-            const dateInput = document.getElementById('input-date').value;
-            const seqInput = parseInt(document.getElementById('input-seq').value) || 1;
-            const seqStr = String(seqInput).padStart(3, '0');
-
-            if (dateInput) {
-                const parts = dateInput.split('-'); // [YYYY, MM, DD]
-                const yearFull = parseInt(parts[0], 10);
-                const yy = String(yearFull).slice(-2);
-                const mm = parts[1];
-                const monthIndex = parseInt(mm, 10) - 1;
-                const ddNum = parseInt(parts[2], 10);
-
-                // Format Tanggal Dokumen: "27 November 2026"
-                const formattedDocDate = `${ddNum} ${monthsEn[monthIndex]} ${yearFull}`;
-                document.getElementById('doc-date').textContent = formattedDocDate;
-
-                // Format Ref: YYMMRQ00x (contoh: 2611RQ005)
-                const refNo = `${yy}${mm}RQ${seqStr}`;
-                document.getElementById('doc-ref').textContent = refNo;
-                document.getElementById('preview-ref-badge').textContent = refNo;
-            }
-        }
-
-        // Sinkronisasi Real-Time ke Preview Dokumen & Hitung Biaya
-        function updatePreview() {
-            // Header Metadata
-            document.getElementById('doc-to').textContent = document.getElementById('input-to').value || '-';
-            document.getElementById('doc-attn').textContent = document.getElementById('input-attn').value || '-';
-
-            // Item Description
-            document.getElementById('doc-item').textContent = document.getElementById('input-item').value || '-';
-
-            // Faults (ubah baris baru menjadi <br>)
-            const faultsRaw = document.getElementById('input-faults').value;
-            document.getElementById('doc-faults').innerHTML = escapeHtml(faultsRaw).replace(/\n/g, '<br>');
-
-            // Repair (ubah baris baru menjadi <br>)
-            const repairRaw = document.getElementById('input-repair').value;
-            document.getElementById('doc-repair').innerHTML = escapeHtml(repairRaw).replace(/\n/g, '<br>');
-
-            // Kalkulasi Biaya
-            const partCost = parseFloat(document.getElementById('input-part-cost').value) || 0;
-            const labourCost = parseFloat(document.getElementById('input-labour-cost').value) || 0;
-            const totalCost = partCost + labourCost;
-            const vat = Math.round(totalCost * 0.11);
-            const grandTotal = totalCost + vat;
-
-            // Update Tampilan Part Cost di Dokumen (kosong jika 0 seperti contoh Word)
-            const docPartCell = document.getElementById('doc-part-cost');
-            if (partCost > 0) {
-                docPartCell.innerHTML = `
-                    <table style="width: 100%; border-collapse: collapse; border: none;">
-                        <tr>
-                            <td style="border: none; padding: 0; width: 34%;">Part Cost</td>
-                            <td style="border: none; padding: 0; width: 4%;">=</td>
-                            <td style="border: none; padding: 0; width: 7%;">Rp.</td>
-                            <td style="border: none; padding: 0; width: 20%; text-align: right;">${formatNumber(partCost)}</td>
-                            <td style="border: none; padding: 0; width: 35%;"></td>
-                        </tr>
-                    </table>`;
-            } else {
-                docPartCell.innerHTML = '';
-            }
-
-            // Update Tampilan Labour Cost di Dokumen
-            document.getElementById('doc-labour-val').textContent = formatNumber(labourCost);
-
-            // Update Total, VAT, Grand Total di Dokumen
-            document.getElementById('doc-total-val').textContent = formatNumber(totalCost);
-            document.getElementById('doc-vat-val').textContent = formatNumber(vat);
-            document.getElementById('doc-grand-val').textContent = formatNumber(grandTotal);
-
-            // Update Ringkasan di Panel Kiri
-            document.getElementById('calc-total').textContent = `Rp. ${formatNumber(totalCost)}`;
-            document.getElementById('calc-vat').textContent = `Rp. ${formatNumber(vat)}`;
-            document.getElementById('calc-grand').textContent = `Rp. ${formatNumber(grandTotal)}`;
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        // Reset ke data contoh awal
-        function resetToSample() {
-            document.getElementById('input-to').value = "PT Alfatech Mediatama";
-            document.getElementById('input-attn').value = "Mr. Adi / Mrs. Cathrin";
-            document.getElementById('input-item').value = "EPD-51A-F02 (S/N: 000201)";
-            document.getElementById('input-faults').value = "Focus Heavy\nWhite Plastic Ring Broken";
-            document.getElementById('input-repair').value = "Replace Focus Shaft part\nReplace White Plastic Ring Part\nGeneral cleaning of the unit.\nLabour Cost";
-            document.getElementById('input-part-cost').value = 0;
-            document.getElementById('input-labour-cost').value = 6936800;
-            updatePreview();
-            showToast("Data dikembalikan ke contoh awal.");
-        }
-
-        // Simpan ke Google Apps Script (jika ada), naikkan nomor urut, dan cetak PDF
-        async function saveAndPrint() {
-            const refNo = document.getElementById('doc-ref').textContent;
-            const docDate = document.getElementById('doc-date').textContent;
-            const toVal = document.getElementById('input-to').value;
-            const attnVal = document.getElementById('input-attn').value;
-            const itemVal = document.getElementById('input-item').value;
-            const partCost = parseFloat(document.getElementById('input-part-cost').value) || 0;
-            const labourCost = parseFloat(document.getElementById('input-labour-cost').value) || 0;
-            const totalCost = partCost + labourCost;
-            const vat = Math.round(totalCost * 0.11);
-            const grandTotal = totalCost + vat;
-
-            await logToGoogleSheets(refNo, docDate, toVal, attnVal, itemVal, partCost, labourCost, totalCost, vat, grandTotal);
-
-            // Set judul dokumen sementara agar nama file PDF saat Save as PDF otomatis sesuai
-            const originalTitle = document.title;
-            const cleanClient = (toVal || "Client").replace(/[^a-zA-Z0-9 ]/g, "").trim();
-            document.title = `Surat Penawaran Service Lens ${cleanClient}_${refNo}`;
-
-            window.print();
-
-            // Kembalikan judul & update nomor urut setelah dialog print ditutup
-            setTimeout(() => {
-                document.title = originalTitle;
-                incrementSequenceNumber();
-            }, 500);
-        }
-
-        // Ambil nomor urut terakhir dari Google Sheets
-        async function fetchNextSeqFromGAS(gasUrl) {
-            try {
-                const res = await fetch(gasUrl);
-                const data = await res.json();
-                if (data && data.nextSeq) {
-                    document.getElementById('input-seq').value = data.nextSeq;
-                    localStorage.setItem('fujifilm_last_seq', data.nextSeq);
-                    handleDateOrSeqChange();
-                }
-            } catch (e) {
-                console.log("Menggunakan nomor urut lokal.");
-            }
-        }
-
-        // ================= INTEGRASI GEMINI AI =================
-        async function processWithGemini() {
-            const rawText = document.getElementById('ai-raw-input').value.trim();
-            if (!rawText) {
-                showToast("Masukkan catatan servis terlebih dahulu.", "⚠️");
-                return;
-            }
-
-            const apiKey = getGeminiApiKey();
-            if (!apiKey) {
-                showToast("Gemini API Key belum diatur.", "⚠️");
-                return;
-            }
-
-            const btn = document.getElementById('btn-ai-parse');
-            const originalBtnHtml = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = `<span>⏳ Memproses dengan Gemini AI...</span>`;
-
-            const prompt = `You are a Senior Service Engineer Assistant at PT. Fujifilm Indonesia (Optical Devices Division).
-Extract and translate the following service note into clean, formal technical English matching Fujifilm's quotation format.
-Return ONLY valid JSON with these exact keys:
-{
-  "to": "Company name if mentioned, otherwise empty string",
-  "attn": "Contact person name with Mr./Mrs. if mentioned, otherwise empty string",
-  "item": "Lens model and serial number formatted like 'MODEL (S/N: XXXXXX)' if mentioned, otherwise empty string",
-  "faults": "Concise technical English fault points separated by newline (\\n), Title Case",
-  "repair": "Concise technical English repair actions separated by newline (\\n), ending with 'General cleaning of the unit.\\nLabour Cost'",
-  "partCost": numeric value in IDR (0 if none),
-  "labourCost": numeric value in IDR (0 if none)
-}
-
-Service Note:
-"""${rawText}"""`;
-
-            try {
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                        generationConfig: { responseMimeType: "application/json" }
-                    })
-                });
-
-                const result = await response.json();
-                if (!response.ok) {
-                    throw new Error(result.error?.message || "Gagal menghubungi Gemini API");
-                }
-
-                const textResponse = result.candidates?.[0]?.content?.parts?.[0]?.text;
-                const parsed = JSON.parse(textResponse);
-
-                if (parsed.to) document.getElementById('input-to').value = parsed.to;
-                if (parsed.attn) document.getElementById('input-attn').value = parsed.attn;
-                if (parsed.item) document.getElementById('input-item').value = parsed.item;
-                if (parsed.faults) document.getElementById('input-faults').value = parsed.faults;
-                if (parsed.repair) document.getElementById('input-repair').value = parsed.repair;
-                if (typeof parsed.partCost === 'number' && parsed.partCost > 0) {
-                    document.getElementById('input-part-cost').value = parsed.partCost;
-                }
-                if (typeof parsed.labourCost === 'number' && parsed.labourCost > 0) {
-                    document.getElementById('input-labour-cost').value = parsed.labourCost;
-                }
-
-                updatePreview();
-                showToast("Berhasil diisi & dirapikan oleh Gemini AI!", "✨");
-            } catch (error) {
-                console.error("Gemini Error:", error);
-                showToast("Error AI: " + error.message, "❌");
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = originalBtnHtml;
-            }
-        }
-
-        async function refineFieldWithAI(fieldType) {
-            const inputEl = document.getElementById(fieldType === 'faults' ? 'input-faults' : 'input-repair');
-            const currentVal = inputEl.value.trim();
-            if (!currentVal) {
-                showToast("Isi teks terlebih dahulu sebelum dirapikan.", "⚠️");
-                return;
-            }
-
-            const apiKey = getGeminiApiKey();
-            showToast("Merapikan bahasa teknis...", "✨");
-
-            const instruction = fieldType === 'faults'
-                ? "Translate and format these lens fault descriptions into concise, professional Fujifilm technical English (one point per line, Title Case, no bullets/numbers):"
-                : "Translate and format these lens repair steps into concise, professional Fujifilm technical English (one action per line, no bullets/numbers):";
-
-            try {
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: `${instruction}\n\n${currentVal}` }] }]
-                    })
-                });
-
-                const result = await response.json();
-                if (!response.ok) throw new Error(result.error?.message || "Gagal memproses");
-
-                const refined = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-                if (refined) {
-                    inputEl.value = refined;
-                    updatePreview();
-                    showToast("Teks berhasil dirapikan!", "✅");
-                }
-            } catch (err) {
-                showToast("Gagal merapikan teks: " + err.message, "❌");
-            }
-        }
-
-        // ================= MODAL & HELPER =================
-        function openSetupModal() {
-            document.getElementById('setup-modal').classList.remove('hidden');
-        }
-
-        function closeSetupModal() {
-            document.getElementById('setup-modal').classList.add('hidden');
-        }
-
-        function saveGasSettings() {
-            const url = document.getElementById('gas-webhook-url').value.trim();
-            const gKey = document.getElementById('gemini-api-key-input').value.trim();
-            const driveTplId = document.getElementById('drive-template-id-input').value.trim();
-            if (url) {
-                localStorage.setItem('fujifilm_gas_url', url);
-            } else {
-                localStorage.removeItem('fujifilm_gas_url');
-            }
-            if (gKey) {
-                localStorage.setItem('fujifilm_gemini_key', gKey);
-            }
-            if (driveTplId) {
-                localStorage.setItem('fujifilm_drive_tpl_id', driveTplId);
-            } else {
-                localStorage.removeItem('fujifilm_drive_tpl_id');
-            }
-            closeSetupModal();
-            showToast("Pengaturan Template, GAS & Gemini API Key disimpan!");
-            const activeUrl = getGasUrl();
-            if (activeUrl) fetchNextSeqFromGAS(activeUrl);
-        }
-
-        function copyGasCode() {
-            const codeText = document.getElementById('gas-code-block').textContent;
-            const textarea = document.createElement('textarea');
-            textarea.value = codeText;
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-            showToast("Kode Google Apps Script disalin ke clipboard!", "📋");
-        }
-
-        function showToast(msg, icon = "✅") {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-message').textContent = msg;
-            document.getElementById('toast-icon').textContent = icon;
-            toast.classList.remove('hidden');
-            setTimeout(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            }, 10);
-            setTimeout(() => {
-                toast.classList.add('translate-y-2', 'opacity-0');
-                setTimeout(() => toast.classList.add('hidden'), 300);
-            }, 3200);
-        }
-    </script>
+      } catch (err) {
+        alert('Gagal memformat dengan Gemini AI: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    async function generateQuotation() {
+      const { url, token } = getCredentials();
+      if (!url || !token) {
+        openSettingsModal();
+        return;
+      }
+
+      const toCompany = document.getElementById('toCompany').value.trim();
+      const attnPic = document.getElementById('attnPic').value.trim();
+      const unitModel = document.getElementById('unitModel').value.trim();
+      const unitSn = document.getElementById('unitSn').value.trim();
+      const faults = document.getElementById('faultsInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const repairs = document.getElementById('repairsInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+
+      if (!toCompany || !attnPic || !unitModel || faults.length === 0 || repairs.length === 0) {
+        alert('Harap lengkapi Perusahaan, PIC, Model Unit, Faults, dan Repair Action.');
+        return;
+      }
+
+      const btn = document.getElementById('generateBtn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span><span>Membuat Dokumen PDF...</span>';
+      document.getElementById('resultBox').classList.add('hidden');
+
+      try {
+        const payload = {
+          token: token,
+          action: 'generate_quotation',
+          toCompany: toCompany,
+          attnPic: attnPic,
+          unitModel: unitModel,
+          unitSn: unitSn || '-',
+          faults: faults,
+          repairs: repairs,
+          partName: document.getElementById('partName').value.trim(),
+          partCost: Number(document.getElementById('partCost').value) || 0,
+          labourCost: Number(document.getElementById('labourCost').value) || 0,
+          repairPeriod: document.getElementById('repairPeriod').value.trim(),
+          validity: document.getElementById('validity').value.trim()
+        };
+
+        const res = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+
+        const d = json.data;
+        document.getElementById('resRefNo').textContent = d.refNo;
+        document.getElementById('resFileName').textContent = d.fileName;
+        document.getElementById('resPdfLink').href = d.pdfUrl;
+        document.getElementById('resultBox').classList.remove('hidden');
+
+        // Refresh client list in case a new client was auto-added
+        loadMasterData();
+      } catch (err) {
+        alert('Gagal membuat quotation: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
 </body>
 </html>
