@@ -182,14 +182,20 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1.5">Validity</label>
-              <input type="text" id="validity" value="30 days from date of this quotation"
+              <label class="block text-xs font-medium text-slate-700 mb-1.5">Tanggal Quotation *</label>
+              <input type="date" id="quotationDate"
                 class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
             </div>
 
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1.5">3 Digit Nomor Belakang (Opsional)</label>
               <input type="number" inputmode="numeric" id="customSeq" min="1" max="999" placeholder="Kosongkan = otomatis"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-700 mb-1.5">Validity</label>
+              <input type="text" id="validity" value="30 days from date of this quotation"
                 class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
             </div>
           </div>
@@ -322,6 +328,9 @@
         localStorage.setItem('ff_app_version', APP_VERSION);
       }
 
+      // Set default tanggal quotation ke hari ini (format lokal YYYY-MM-DD)
+      setTodayQuotationDate();
+
       const savedUrl = localStorage.getItem('ff_gas_url') || DEFAULT_GAS_URL;
       const savedToken = localStorage.getItem('ff_app_token') || '';
       document.getElementById('cfgGasUrl').value = savedUrl;
@@ -332,6 +341,14 @@
       }
       recalculateTotals();
     });
+
+    function setTodayQuotationDate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      document.getElementById('quotationDate').value = `${yyyy}-${mm}-${dd}`;
+    }
 
     function openSettingsModal() {
       document.getElementById('settingsModal').classList.remove('hidden');
@@ -373,6 +390,7 @@
       document.getElementById('partCost').value = 0;
       document.getElementById('labourCost').value = 0;
       document.getElementById('customSeq').value = '';
+      setTodayQuotationDate();
       document.getElementById('resultBox').classList.add('hidden');
       recalculateTotals();
       showToast('Form berhasil dikosongkan.', 'info');
@@ -528,6 +546,7 @@
       const faults = document.getElementById('faultsInput').value.split('\n').map(s => s.trim()).filter(Boolean);
       const repairs = document.getElementById('repairsInput').value.split('\n').map(s => s.trim()).filter(Boolean);
       const customSeqVal = document.getElementById('customSeq').value.trim();
+      const quotationDateVal = document.getElementById('quotationDate').value.trim();
 
       if (!toCompany || !attnPic || !unitModel || faults.length === 0 || repairs.length === 0) {
         showToast('Harap lengkapi Perusahaan, PIC, Model Unit, Faults, dan Repair Action.', 'error');
@@ -555,6 +574,7 @@
           labourCost: Number(document.getElementById('labourCost').value) || 0,
           repairPeriod: document.getElementById('repairPeriod').value.trim(),
           validity: document.getElementById('validity').value.trim(),
+          quotationDate: quotationDateVal || null,
           customSeq: customSeqVal ? Number(customSeqVal) : null
         };
 
