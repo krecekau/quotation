@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FUJIFILM Optical Devices — Service Quotation Generator</title>
+  <title>FUJIFILM Optical Devices - Service Quotation Generator</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,7 +32,7 @@
         </div>
         <div>
           <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight">Optical Devices Service Quotation</h1>
-          <p class="text-xs text-slate-500">PT. Fujifilm Indonesia — Automated Generator</p>
+          <p class="text-xs text-slate-500">PT. Fujifilm Indonesia - Automated Generator</p>
         </div>
       </div>
 
@@ -50,14 +50,14 @@
   <!-- MAIN CONTAINER -->
   <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
 
-    <!-- ALERT BANNER IF NOT CONFIGURED -->
+    <!-- ALERT BANNER IF TOKEN NOT SET -->
     <div id="setupBanner" class="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h2 class="font-semibold text-amber-900 text-sm">Hubungkan Google Apps Script terlebih dahulu</h2>
-        <p class="text-xs text-amber-800 mt-0.5">Masukkan Web App URL dan APP_SECRET_TOKEN kamu untuk memuat database klien, katalog part, dan fitur Gemini AI.</p>
+        <h2 class="font-semibold text-amber-900 text-sm">Masukkan APP_SECRET_TOKEN terlebih dahulu</h2>
+        <p class="text-xs text-amber-800 mt-0.5">URL Web App sudah terpasang otomatis. Cukup isi APP_SECRET_TOKEN kamu untuk mulai memuat data klien, katalog part, dan fitur Gemini AI.</p>
       </div>
       <button onclick="openSettingsModal()" class="shrink-0 bg-amber-900 text-white text-xs font-medium px-4 py-2 rounded-lg hover:bg-amber-800 transition">
-        Isi Kredensial
+        Isi Token
       </button>
     </div>
 
@@ -239,7 +239,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
       <h3 class="font-bold text-slate-900 text-lg">Pengaturan Koneksi Backend</h3>
       <p class="text-xs text-slate-500 mt-1 mb-4">
-        Data ini hanya disimpan di browser lokal kamu (<code>localStorage</code>) agar aman saat di-host di GitHub Pages.
+        Web App URL sudah diatur bawaan. Token disimpan di browser lokal kamu (<code>localStorage</code>).
       </p>
 
       <div class="space-y-4">
@@ -268,13 +268,14 @@
   </div>
 
   <script>
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzjnWSHN4GYn0jy23w2ZlaKo4Lod3ffmKuMgSU-UKYuFo9zAzCBNkNzxTy3s0ZrgxrT/exec';
+
     let masterClients = [];
     let masterParts = [];
     let vatPercent = 11;
 
-    // Initialize on load
     window.addEventListener('DOMContentLoaded', () => {
-      const savedUrl = localStorage.getItem('ff_gas_url') || '';
+      const savedUrl = localStorage.getItem('ff_gas_url') || DEFAULT_GAS_URL;
       const savedToken = localStorage.getItem('ff_app_token') || '';
       document.getElementById('cfgGasUrl').value = savedUrl;
       document.getElementById('cfgToken').value = savedToken;
@@ -294,10 +295,10 @@
     }
 
     function saveSettings() {
-      const url = document.getElementById('cfgGasUrl').value.trim();
+      const url = document.getElementById('cfgGasUrl').value.trim() || DEFAULT_GAS_URL;
       const token = document.getElementById('cfgToken').value.trim();
-      if (!url || !token) {
-        alert('Harap isi Web App URL dan APP_SECRET_TOKEN.');
+      if (!token) {
+        alert('Harap isi APP_SECRET_TOKEN.');
         return;
       }
       localStorage.setItem('ff_gas_url', url);
@@ -308,7 +309,7 @@
 
     function getCredentials() {
       return {
-        url: localStorage.getItem('ff_gas_url') || '',
+        url: localStorage.getItem('ff_gas_url') || DEFAULT_GAS_URL,
         token: localStorage.getItem('ff_app_token') || ''
       };
     }
@@ -339,7 +340,6 @@
           document.getElementById('validity').value = json.config.DEFAULT_VALIDITY;
         }
 
-        // Populate datalists
         const clientList = document.getElementById('clientList');
         clientList.innerHTML = masterClients.map(c => `<option value="${escapeHtml(c.Company_Name)}">`).join('');
 
@@ -501,7 +501,6 @@
         document.getElementById('resPdfLink').href = d.pdfUrl;
         document.getElementById('resultBox').classList.remove('hidden');
 
-        // Refresh client list in case a new client was auto-added
         loadMasterData();
       } catch (err) {
         alert('Gagal membuat quotation: ' + err.message);
